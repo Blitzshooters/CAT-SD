@@ -47,7 +47,7 @@ object CatApiClient {
     // 127.0.0.1 for local tests or adb reverse tcp:8000 tcp:8000 (USB device)
     // 192.168.1.2 for direct Wi-Fi LAN connection
     private const val BASE_URL_LOCAL = "http://127.0.0.1:8000/api"
-    private const val BASE_URL_LAN = "http://192.168.1.5:8000/api"
+    private const val BASE_URL_LAN = "http://192.168.1.7:8000/api"
     private const val BASE_URL_EMULATOR = "http://10.0.2.2:8000/api"
 
     var currentBaseUrl = BASE_URL_LOCAL

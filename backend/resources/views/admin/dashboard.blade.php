@@ -508,7 +508,7 @@
             </div>
 
             <!-- Stats Overview Cards Khusus Monitoring AI -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
                     <div class="w-11 h-11 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 text-lg font-bold shrink-0">
                         <i class="fa-solid fa-triangle-exclamation"></i>
@@ -542,18 +542,6 @@
                         </p>
                     </div>
                 </div>
-
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-xl bg-cyan-50 border border-cyan-100 flex items-center justify-center text-cyan-600 text-lg font-bold shrink-0">
-                        <i class="fa-solid fa-camera"></i>
-                    </div>
-                    <div>
-                        <p class="text-[11px] font-bold text-slate-400 leading-tight">Snapshot AI Kamera</p>
-                        <p class="text-xl font-black text-cyan-700">
-                            {{ $recentViolations->where('violation_type', 'SNAPSHOT_CAPTURED')->count() }}
-                        </p>
-                    </div>
-                </div>
             </div>
 
             <!-- Filter Pelanggaran & Live Table -->
@@ -581,7 +569,6 @@
                             <option value="MULTIPLE_FACES">Multi Wajah (MULTIPLE_FACES)</option>
                             <option value="LOOKING_AWAY">Menoleh (LOOKING_AWAY)</option>
                             <option value="RAPID_ANSWERING">Jawab Kilat (RAPID_ANSWERING)</option>
-                            <option value="SNAPSHOT_CAPTURED">Snapshot Bukti Kamera (SNAPSHOT_CAPTURED)</option>
                         </select>
                     </div>
                 </div>
@@ -606,7 +593,6 @@
                                         'MULTIPLE_FACES'    => ['bg' => 'bg-amber-100 text-amber-800 border-amber-200', 'icon' => 'fa-users', 'label' => 'Multi Wajah'],
                                         'LOOKING_AWAY'      => ['bg' => 'bg-orange-100 text-orange-800 border-orange-200', 'icon' => 'fa-eye-slash', 'label' => 'Menoleh'],
                                         'RAPID_ANSWERING'   => ['bg' => 'bg-yellow-100 text-yellow-900 border-yellow-200', 'icon' => 'fa-bolt', 'label' => 'Jawab Kilat'],
-                                        'SNAPSHOT_CAPTURED' => ['bg' => 'bg-cyan-100 text-cyan-800 border-cyan-200', 'icon' => 'fa-camera', 'label' => 'Snapshot Kamera'],
                                         default             => ['bg' => 'bg-slate-100 text-slate-800 border-slate-200', 'icon' => 'fa-shield-halved', 'label' => $log->violation_type],
                                     };
                                     $studentName = $log->user->name ?? 'Siswa';
