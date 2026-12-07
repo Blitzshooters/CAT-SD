@@ -209,7 +209,7 @@ fun CatAppNavigation(viewModel: ExamViewModel) {
                                 examHistory = examHistory,
                                 isAdmin = isAdmin,
                                 onOpenReview = { result ->
-                                    viewModel.openReview()
+                                    viewModel.openReview(result)
                                 },
                                 onDeleteResult = { result ->
                                     viewModel.deleteExamResult(result)

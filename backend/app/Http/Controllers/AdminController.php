@@ -18,6 +18,24 @@ use Illuminate\Support\Facades\Validator;
 
 class AdminController extends Controller
 {
+    private function resolveRole(User $user): string
+    {
+        if (!empty($user->role)) {
+            return $user->role;
+        }
+        return $user->is_admin ? 'admin' : 'student';
+    }
+
+    private function denyUnauthorized(Request $request, string $message, string $tab = 'users')
+    {
+        if ($request->wantsJson()) {
+            return response()->json(['success' => false, 'message' => $message], 403);
+        }
+
+        return redirect()->route('admin.dashboard', ['tab' => $tab])
+            ->withErrors(['authorization' => $message]);
+    }
+
     /**
      * Display the Admin Dashboard Web View
      */
@@ -499,6 +517,9 @@ class AdminController extends Controller
      */
     public function storeUser(Request $request)
     {
+        $actor = Auth::user();
+        $actorIsAdmin = $actor && $this->resolveRole($actor) === 'admin';
+
         $validated = $request->validate([
             'name'        => 'required|string|max:255',
             'username'    => 'required|string|max:100|unique:users,username',
@@ -509,7 +530,14 @@ class AdminController extends Controller
             'avatar'      => 'nullable|string',
         ]);
 
-        $role    = $request->input('role', 'student');
+        $role = $request->input('role', 'student');
+        if (!$actorIsAdmin && $role !== 'student') {
+            return $this->denyUnauthorized(
+                $request,
+                'Akses ditolak! Hanya Administrator yang dapat menambahkan akun Guru/Pengawas atau Administrator.'
+            );
+        }
+
         $isAdmin = in_array($role, ['admin', 'teacher']);
 
         $user = User::create([
@@ -538,7 +566,19 @@ class AdminController extends Controller
      */
     public function updateUser(Request $request, int $id)
     {
+        $actor = Auth::user();
+        $actorIsAdmin = $actor && $this->resolveRole($actor) === 'admin';
         $user = User::findOrFail($id);
+        $targetRole = $this->resolveRole($user);
+
+        if (!$actorIsAdmin) {
+            if ($targetRole !== 'student' && (!$actor || $actor->id !== $user->id)) {
+                return $this->denyUnauthorized(
+                    $request,
+                    'Akses ditolak! Guru hanya dapat mengubah akun Siswa atau akun miliknya sendiri.'
+                );
+            }
+        }
 
         $validated = $request->validate([
             'name'        => 'required|string|max:255',
@@ -550,7 +590,20 @@ class AdminController extends Controller
             'avatar'      => 'nullable|string',
         ]);
 
-        $role    = $request->input('role', $user->role ?: 'student');
+        $role = $request->input('role', $targetRole);
+        if (!$actorIsAdmin && $role !== $targetRole) {
+            return $this->denyUnauthorized(
+                $request,
+                'Akses ditolak! Hanya Administrator yang dapat mengubah hak akses / role akun.'
+            );
+        }
+        if ($actor && $actor->id === $user->id && $targetRole === 'admin' && $role !== 'admin') {
+            return $this->denyUnauthorized(
+                $request,
+                'Anda tidak dapat menurunkan hak akses akun Administrator Anda sendiri.'
+            );
+        }
+
         $isAdmin = in_array($role, ['admin', 'teacher']);
 
         $user->name     = $validated['name'];
@@ -584,7 +637,24 @@ class AdminController extends Controller
      */
     public function deleteUser(Request $request, int $id)
     {
+        $actor = Auth::user();
+        $actorIsAdmin = $actor && $this->resolveRole($actor) === 'admin';
         $user = User::findOrFail($id);
+        $targetRole = $this->resolveRole($user);
+
+        if ($actor && $actor->id === $user->id) {
+            return $this->denyUnauthorized(
+                $request,
+                'Anda tidak dapat menghapus akun yang sedang Anda gunakan.'
+            );
+        }
+        if (!$actorIsAdmin && $targetRole !== 'student') {
+            return $this->denyUnauthorized(
+                $request,
+                'Akses ditolak! Hanya Administrator yang dapat menghapus akun Guru/Pengawas atau Administrator.'
+            );
+        }
+
         $name = $user->name;
         $user->delete();
 
@@ -624,6 +694,14 @@ class AdminController extends Controller
      */
     public function updateClassChangeCode(Request $request)
     {
+        $actor = Auth::user();
+        if (!$actor || $this->resolveRole($actor) !== 'admin') {
+            return $this->denyUnauthorized(
+                $request,
+                'Akses ditolak! Hanya Administrator yang dapat mengubah kode verifikasi perpindahan kelas.'
+            );
+        }
+
         $validated = $request->validate([
             'class_change_code' => 'required|string|max:100',
         ]);
@@ -648,6 +726,15 @@ class AdminController extends Controller
      */
     public function clearProctoringLogs(Request $request)
     {
+        $actor = Auth::user();
+        if (!$actor || $this->resolveRole($actor) !== 'admin') {
+            return $this->denyUnauthorized(
+                $request,
+                'Akses ditolak! Hanya Administrator yang dapat membersihkan seluruh log AI Proctoring.',
+                'monitoring'
+            );
+        }
+
         ProctoringLog::truncate();
 
         if ($request->wantsJson()) {

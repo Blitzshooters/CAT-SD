@@ -497,13 +497,15 @@
                         <span id="textAutoRefresh">Auto-Refresh: Aktif (10s)</span>
                     </button>
 
-                    <!-- Clear Logs Button -->
+                    <!-- Clear Logs Button (Hanya Administrator) -->
+                    @if(isset($currentUser) && $currentUser->role === 'admin')
                     <form action="{{ route('admin.proctoring.clear') }}" method="POST" onsubmit="return confirm('Yakin ingin membersihkan semua catatan riwayat pelanggaran AI proctoring?');">
                         @csrf
                         <button type="submit" class="px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-bold text-xs transition border border-rose-400/30 flex items-center gap-2">
                             <i class="fa-solid fa-trash-can text-xs"></i> Bersihkan Log
                         </button>
                     </form>
+                    @endif
                 </div>
             </div>
 
@@ -1232,6 +1234,9 @@
         </section>
         @else
         <!-- ================= TAB: MANAJEMEN AKUN & PASSWORD SISWA & GURU ================= -->
+        @php
+            $actorIsAdmin = isset($currentUser) && $currentUser->role === 'admin';
+        @endphp
         <section class="space-y-6">
 
             <!-- Card: Pengaturan Kode Penggantian Kelas Siswa -->
@@ -1244,6 +1249,7 @@
                     <p class="text-xs text-slate-600">Siswa wajib memasukkan kode ini pada menu "Ganti Tingkat Kelas" di aplikasi jika ingin pindah kelas SD.</p>
                 </div>
 
+                @if($actorIsAdmin)
                 <form action="{{ route('admin.settings.class-change-code') }}" method="POST" class="flex items-center gap-2 flex-wrap">
                     @csrf
                     <div class="flex items-center gap-2 bg-white border border-slate-300 rounded-2xl px-3 py-2 shadow-sm focus-within:ring-2 focus-within:ring-amber-500">
@@ -1255,6 +1261,14 @@
                         <i class="fa-solid fa-check"></i> Simpan Kode Baru
                     </button>
                 </form>
+                @else
+                <div class="flex items-center gap-2 bg-white/80 border border-amber-200 rounded-2xl px-4 py-2.5 text-xs">
+                    <i class="fa-solid fa-lock text-amber-500"></i>
+                    <span class="text-slate-600">Kode Aktif:</span>
+                    <code class="font-mono font-black text-slate-900 bg-amber-100 px-2 py-0.5 rounded">{{ $classChangeCode }}</code>
+                    <span class="text-[11px] text-slate-400">(Hanya Admin)</span>
+                </div>
+                @endif
             </div>
 
             <!-- Header Manajemen Akun -->
@@ -1290,6 +1304,25 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse($users as $u)
+                                @php
+                                    $role = $u->role ?? ($u->is_admin ? 'admin' : 'student');
+                                    $isSelf = isset($currentUser) && $currentUser->id === $u->id;
+                                    $canSeePassword = $actorIsAdmin || $role === 'student' || $isSelf;
+                                    $canEdit = $actorIsAdmin || $role === 'student' || $isSelf;
+                                    $canDelete = !$isSelf && ($actorIsAdmin || $role === 'student');
+                                    $canChangeRole = $actorIsAdmin && !$isSelf;
+                                    $userPayload = [
+                                        'id'             => $u->id,
+                                        'name'           => $u->name,
+                                        'username'       => $u->username,
+                                        'nomor_induk'    => $u->nomor_induk,
+                                        'plain_password' => $canSeePassword ? ($u->plain_password ?? 'unpkediri') : null,
+                                        'grade'          => $u->grade,
+                                        'avatar'         => $u->avatar,
+                                        'role'           => $role,
+                                        'is_admin'       => (bool)$u->is_admin,
+                                    ];
+                                @endphp
                                 <tr class="hover:bg-slate-50/80 transition">
                                     <td class="py-3 px-4">
                                         <div class="flex items-center gap-3">
@@ -1297,7 +1330,12 @@
                                                 {{ strtoupper(substr($u->name, 0, 1)) }}
                                             </div>
                                             <div>
-                                                <p class="font-bold text-slate-900 text-sm">{{ $u->name }}</p>
+                                                <p class="font-bold text-slate-900 text-sm">
+                                                    {{ $u->name }}
+                                                    @if($isSelf)
+                                                        <span class="ml-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">Anda</span>
+                                                    @endif
+                                                </p>
                                                 <p class="text-[11px] text-slate-400">NISN/ID: {{ $u->nomor_induk ?? '-' }}</p>
                                             </div>
                                         </div>
@@ -1306,6 +1344,7 @@
                                         {{ $u->username }}
                                     </td>
                                     <td class="py-3 px-4 font-mono text-xs">
+                                        @if($canSeePassword)
                                         <div class="inline-flex items-center gap-2 bg-slate-100/90 px-3 py-1.5 rounded-xl border border-slate-200">
                                             <span id="pwd-{{ $u->id }}" data-pass="{{ $u->plain_password ?? 'unpkediri' }}" class="font-extrabold text-slate-800 tracking-wider">••••••••</span>
                                             <button type="button" onclick="togglePasswordVisibility('pwd-{{ $u->id }}', this)" title="Lihat/Sembunyikan Password" class="text-slate-500 hover:text-indigo-600 transition">
@@ -1315,9 +1354,13 @@
                                                 <i class="fa-regular fa-copy text-xs"></i>
                                             </button>
                                         </div>
+                                        @else
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-[11px] font-semibold">
+                                            <i class="fa-solid fa-lock text-[10px]"></i> Dilindungi
+                                        </span>
+                                        @endif
                                     </td>
                                         <td class="py-3 px-4">
-                                            @php $role = $u->role ?? ($u->is_admin ? 'admin' : 'student'); @endphp
                                             @if($role === 'admin')
                                                 <span class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200 inline-flex items-center gap-1.5">
                                                     <i class="fa-solid fa-user-shield text-[10px]"></i> Administrator
@@ -1346,10 +1389,13 @@
                                     </td>
                                     <td class="py-3 px-4 text-center">
                                         <div class="flex items-center justify-center gap-1.5">
-                                            <button onclick="editUser({{ json_encode($u) }})"
+                                            @if($canEdit)
+                                            <button onclick="editUser({{ json_encode($userPayload) }}, {{ $canChangeRole ? 'true' : 'false' }})"
                                                     class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 font-bold text-xs transition flex items-center gap-1">
                                                 <i class="fa-solid fa-pen text-[11px]"></i> Edit
                                             </button>
+                                            @endif
+                                            @if($canDelete)
                                             <form action="{{ route('admin.users.delete', $u->id) }}" method="POST" onsubmit="return confirm('Hapus akun user {{ $u->name }} ({{ $u->username }})?');">
                                                 @csrf
                                                 @method('DELETE')
@@ -1358,6 +1404,12 @@
                                                     <i class="fa-solid fa-trash text-[11px]"></i> Hapus
                                                 </button>
                                             </form>
+                                            @endif
+                                            @if(!$canEdit && !$canDelete)
+                                            <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-semibold px-2 py-1">
+                                                <i class="fa-solid fa-shield-halved text-[10px]"></i> Terkunci
+                                            </span>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
@@ -1438,8 +1490,10 @@
                             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white text-sm"
                             required>
                         <option value="student">🎓 Siswa SD — Hanya bisa mengerjakan ujian</option>
+                        @if(isset($currentUser) && $currentUser->role === 'admin')
                         <option value="teacher">📋 Guru / Pengawas — Kelola soal & pantau ujian</option>
                         <option value="admin">⭐ Administrator — Akses penuh ke semua fitur</option>
+                        @endif
                     </select>
                 </div>
 
@@ -1515,13 +1569,15 @@
 
                 <div class="pt-2">
                     <label class="block mb-1.5 text-xs font-bold text-slate-700">Hak Akses / Role *</label>
+                    <input type="hidden" id="edit_user_role_hidden" value="">
                     <select id="edit_user_role" name="role"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white text-sm"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white text-sm disabled:bg-slate-100 disabled:text-slate-500"
                             required>
                         <option value="student">🎓 Siswa SD — Hanya bisa mengerjakan ujian</option>
                         <option value="teacher">📋 Guru / Pengawas — Kelola soal & pantau ujian</option>
                         <option value="admin">⭐ Administrator — Akses penuh ke semua fitur</option>
                     </select>
+                    <p id="edit_user_role_note" class="text-[11px] text-slate-400 mt-1 hidden">Hak akses / role hanya dapat diubah oleh Administrator (untuk akun lain).</p>
                 </div>
 
                 <div class="flex items-center justify-end gap-2 pt-3 border-t">
@@ -2110,18 +2166,35 @@
             openModal('modalEditQuestion');
         }
 
-        function editUser(u) {
+        function editUser(u, canChangeRole = true) {
             document.getElementById('edit_user_name').value = u.name || '';
             document.getElementById('edit_user_username').value = u.username || '';
             document.getElementById('edit_user_nomor_induk').value = u.nomor_induk || '';
             document.getElementById('edit_user_password').value = '';
-            document.getElementById('edit_user_current_pass').textContent = u.plain_password || 'unpkediri';
+            document.getElementById('edit_user_current_pass').textContent = u.plain_password || '••••••••';
             document.getElementById('edit_user_grade').value = u.grade || 1;
             document.getElementById('edit_user_avatar').value = u.avatar || 'av1';
 
-            // Set role dropdown — fallback: derive from is_admin
+            // Set role dropdown — lock when user cannot change role
             const role = u.role || (u.is_admin ? 'teacher' : 'student');
-            document.getElementById('edit_user_role').value = role;
+            const roleSelect = document.getElementById('edit_user_role');
+            const roleHidden = document.getElementById('edit_user_role_hidden');
+            const roleNote = document.getElementById('edit_user_role_note');
+            roleSelect.value = role;
+
+            if (canChangeRole) {
+                roleSelect.disabled = false;
+                roleSelect.name = 'role';
+                roleHidden.name = '';
+                roleHidden.value = '';
+                roleNote.classList.add('hidden');
+            } else {
+                roleSelect.disabled = true;
+                roleSelect.name = '';
+                roleHidden.name = 'role';
+                roleHidden.value = role;
+                roleNote.classList.remove('hidden');
+            }
 
             const form = document.getElementById('formEditUser');
             form.action = `/admin/users/${u.id}`;

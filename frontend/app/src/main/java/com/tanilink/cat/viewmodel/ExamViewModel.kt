@@ -674,8 +674,13 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
         _currentScreen.value = ScreenState.RESULT
     }
 
-    fun openReview() {
-        _currentScreen.value = ScreenState.REVIEW
+    fun openReview(result: ExamResult? = null) {
+        if (result != null) {
+            _lastExamResult.value = result
+        }
+        if (_lastExamResult.value != null) {
+            _currentScreen.value = ScreenState.REVIEW
+        }
     }
 
     fun navigateToHome() {

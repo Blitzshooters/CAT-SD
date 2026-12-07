@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="bg-slate-950">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,12 +17,14 @@
         }
     </style>
 </head>
-<body class="bg-gradient-to-br from-indigo-900 via-slate-900 to-indigo-950 min-h-screen flex items-center justify-center p-4 sm:p-6 relative overflow-x-hidden selection:bg-indigo-500 selection:text-white">
+<body class="min-h-dvh flex items-center justify-center px-4 py-8 sm:px-6 sm:py-12 relative overflow-x-hidden selection:bg-indigo-500 selection:text-white">
 
-    <!-- Ambient Glowing Orbs -->
-    <div class="absolute -top-32 -left-32 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-purple-600/10 rounded-full blur-3xl pointer-events-none"></div>
+    <!-- Fixed Full-Viewport Backdrop & Ambient Glowing Orbs (prevents cutoff on scroll) -->
+    <div class="fixed inset-0 -z-10 bg-gradient-to-br from-indigo-900 via-slate-900 to-indigo-950 overflow-hidden pointer-events-none">
+        <div class="absolute -top-32 -left-32 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-amber-500/15 rounded-full blur-3xl"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-purple-600/10 rounded-full blur-3xl"></div>
+    </div>
 
     <div class="w-full max-w-md relative z-10 space-y-6">
 
