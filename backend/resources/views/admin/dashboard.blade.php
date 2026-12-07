@@ -1708,6 +1708,7 @@
                         <label class="block mb-1">Maksimum Pelanggaran *</label>
                         <input type="number" id="edit_subj_max_viol" name="max_violations" min="1" max="10" required
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
                 </div>
 
                 <div>

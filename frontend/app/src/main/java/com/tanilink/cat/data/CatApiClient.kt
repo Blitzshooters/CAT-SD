@@ -1,5 +1,7 @@
 package com.tanilink.cat.data
 
+import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
@@ -45,15 +47,65 @@ object CatApiClient {
 
     // 10.0.2.2 connects to host computer localhost from Android Emulator.
     // 127.0.0.1 for local tests or adb reverse tcp:8000 tcp:8000 (USB device)
-    // 192.168.1.2 for direct Wi-Fi LAN connection
+    // Custom LAN URL can be configured by user in Settings
+    private const val PREFS_NAME = "cat_session_prefs"
+    private const val KEY_CUSTOM_LAN_URL = "custom_lan_url"
     private const val BASE_URL_LOCAL = "http://127.0.0.1:8000/api"
-    private const val BASE_URL_LAN = "http://192.168.1.7:8000/api"
+    const val DEFAULT_LAN_URL = "http://192.168.1.7:8000/api"
     private const val BASE_URL_EMULATOR = "http://10.0.2.2:8000/api"
 
-    var currentBaseUrl = BASE_URL_LOCAL
+    private var prefs: SharedPreferences? = null
+    var customLanUrl: String = DEFAULT_LAN_URL
+        private set
+    var currentBaseUrl: String = DEFAULT_LAN_URL
+
+    fun init(context: Context) {
+        if (prefs == null) {
+            prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        }
+        val saved = prefs?.getString(KEY_CUSTOM_LAN_URL, null)
+        if (!saved.isNullOrBlank()) {
+            customLanUrl = normalizeApiUrl(saved)
+            currentBaseUrl = customLanUrl
+        }
+    }
+
+    fun normalizeApiUrl(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return DEFAULT_LAN_URL
+        val withScheme = if (trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true)
+        ) {
+            trimmed
+        } else {
+            "http://$trimmed"
+        }
+        val withoutTrailingSlash = withScheme.trimEnd('/')
+        return if (withoutTrailingSlash.endsWith("/api", ignoreCase = true)) {
+            withoutTrailingSlash
+        } else {
+            "$withoutTrailingSlash/api"
+        }
+    }
+
+    fun getDisplayLanUrl(): String = customLanUrl.removeSuffix("/api")
+
+    fun setLanUrl(rawUrl: String): String {
+        val normalized = normalizeApiUrl(rawUrl)
+        customLanUrl = normalized
+        currentBaseUrl = normalized
+        prefs?.edit()?.putString(KEY_CUSTOM_LAN_URL, normalized)?.apply()
+        return normalized
+    }
+
+    fun resetLanUrl() {
+        customLanUrl = DEFAULT_LAN_URL
+        currentBaseUrl = DEFAULT_LAN_URL
+        prefs?.edit()?.remove(KEY_CUSTOM_LAN_URL)?.apply()
+    }
 
     private fun getCandidateUrls(): List<String> =
-        listOf(currentBaseUrl, BASE_URL_LOCAL, BASE_URL_LAN, BASE_URL_EMULATOR).distinct()
+        listOf(currentBaseUrl, customLanUrl, BASE_URL_LOCAL, BASE_URL_EMULATOR).distinct()
 
     /**
      * Login ke backend — returns LoginResult atau null jika gagal

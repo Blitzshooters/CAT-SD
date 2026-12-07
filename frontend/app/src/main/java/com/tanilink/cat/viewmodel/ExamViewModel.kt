@@ -122,6 +122,7 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         CatApiClient.cacheDir = getApplication<Application>().cacheDir
+        CatApiClient.init(getApplication())
         val savedLoggedIn = prefs.getBoolean("is_logged_in", false)
         if (savedLoggedIn) {
             val savedName = prefs.getString("student_name", "Zam Zam") ?: "Zam Zam"

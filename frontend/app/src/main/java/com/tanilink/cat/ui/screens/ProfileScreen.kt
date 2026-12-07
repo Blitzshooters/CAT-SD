@@ -30,9 +30,10 @@ import com.tanilink.cat.data.SampleData
 import com.tanilink.cat.model.AppThemeOption
 import com.tanilink.cat.model.ExamResult
 import com.tanilink.cat.model.UserAvatar
+import com.tanilink.cat.ui.components.LanUrlSettingsDialog
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(
     studentName: String,
@@ -47,6 +48,7 @@ fun ProfileScreen(
     onChangePassword: (String, String, (Boolean, String) -> Unit) -> Unit = { _, _, _ -> },
     onUploadPhoto: (android.graphics.Bitmap, (Boolean, String) -> Unit) -> Unit = { _, _ -> },
     onSelectTheme: (AppThemeOption) -> Unit,
+    onLanUrlUpdated: () -> Unit = {},
     onLogout: () -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -113,6 +115,9 @@ fun ProfileScreen(
     var pendingGradeChange by remember { mutableStateOf<Int?>(null) }
     var gradeCodeInput by remember { mutableStateOf("") }
     var gradeCodeErrorMsg by remember { mutableStateOf<String?>(null) }
+
+    var showLanSettingsDialog by remember { mutableStateOf(false) }
+    var currentLanDisplay by remember { mutableStateOf(CatApiClient.getDisplayLanUrl()) }
 
     val totalExams = examHistory.size
     val avgScore = if (totalExams > 0) examHistory.map { it.score }.average().toInt() else 0
@@ -419,21 +424,23 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
                                 text = "Tingkat Kelas SD Aktif:",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.align(Alignment.CenterVertically)
                             )
                             if (isAdmin) {
                                 Surface(
                                     shape = RoundedCornerShape(20.dp),
-                                    color = Color(0xFFDCFCE7)
+                                    color = Color(0xFFDCFCE7),
+                                    modifier = Modifier.align(Alignment.CenterVertically)
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -450,7 +457,9 @@ fun ProfileScreen(
                                             text = "Akses Admin (Bebas Ubah)",
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF166534)
+                                            color = Color(0xFF166534),
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                 }
@@ -579,6 +588,48 @@ fun ProfileScreen(
                 }
             }
 
+            // Server LAN URL Settings Card
+            item {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                shape = CircleShape,
+                                color = Color(0xFFE0E7FF),
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.Dns, contentDescription = null, tint = Color(0xFF2E3393), modifier = Modifier.size(20.dp))
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(text = "Pengaturan Server LAN", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(text = currentLanDisplay, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Button(
+                            onClick = { showLanSettingsDialog = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.SettingsEthernet, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Ubah URL Server LAN", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+
             // Stat Badges
             item {
                 Card(
@@ -673,6 +724,16 @@ fun ProfileScreen(
     }
 
     // Modal Dialog Code Entry to change grade level
+    if (showLanSettingsDialog) {
+        LanUrlSettingsDialog(
+            onDismiss = { showLanSettingsDialog = false },
+            onSaved = {
+                currentLanDisplay = CatApiClient.getDisplayLanUrl()
+                onLanUrlUpdated()
+            }
+        )
+    }
+
     if (pendingGradeChange != null) {
         AlertDialog(
             onDismissRequest = { pendingGradeChange = null },

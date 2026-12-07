@@ -1,5 +1,6 @@
 package com.tanilink.cat.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,14 +12,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tanilink.cat.R
 import com.tanilink.cat.data.CatApiClient
 import com.tanilink.cat.data.SampleData
 import com.tanilink.cat.model.*
+import com.tanilink.cat.ui.components.LanUrlSettingsDialog
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -34,6 +38,7 @@ fun LoginScreen(
     var isPasswordVisible by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
+    var showLanSettings by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
     Scaffold(
@@ -53,22 +58,13 @@ fun LoginScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Header Logo Banner
-                Surface(
-                    shape = CircleShape,
-                    color = Color(0xFF4F46E5),
+                Image(
+                    painter = painterResource(id = R.drawable.ic_cat_logo),
+                    contentDescription = "Logo CAT SD",
                     modifier = Modifier
-                        .size(76.dp)
+                        .size(84.dp)
                         .shadow(8.dp, CircleShape)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.School,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(40.dp)
-                        )
-                    }
-                }
+                )
 
                 Spacer(modifier = Modifier.height(14.dp))
 
@@ -248,7 +244,25 @@ fun LoginScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(14.dp))
+
+                TextButton(
+                    onClick = { showLanSettings = true }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Pengaturan URL Server LAN (${CatApiClient.getDisplayLanUrl()})",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
                     text = "CAT Ujian SD v2.0 • Sistem Terhubung ke Database MySQL",
@@ -258,5 +272,11 @@ fun LoginScreen(
                 )
             }
         }
+    }
+
+    if (showLanSettings) {
+        LanUrlSettingsDialog(
+            onDismiss = { showLanSettings = false }
+        )
     }
 }

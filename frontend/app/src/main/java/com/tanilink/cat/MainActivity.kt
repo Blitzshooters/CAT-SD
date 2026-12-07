@@ -246,6 +246,9 @@ fun CatAppNavigation(viewModel: ExamViewModel) {
                                 onSelectTheme = { option ->
                                     viewModel.setThemeOption(option)
                                 },
+                                onLanUrlUpdated = {
+                                    viewModel.fetchSubjectsFromBackend(selectedGrade)
+                                },
                                 onLogout = {
                                     viewModel.logout()
                                 }
