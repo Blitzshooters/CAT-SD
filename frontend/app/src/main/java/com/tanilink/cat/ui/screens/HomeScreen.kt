@@ -35,7 +35,7 @@ import com.tanilink.cat.model.ExamSubject
 import com.tanilink.cat.model.UserAvatar
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     studentName: String,
@@ -664,6 +664,7 @@ fun HomeScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SubjectCard(
     subject: ExamSubject,
@@ -806,12 +807,26 @@ fun SubjectCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            val actualExamQuestions = if (subject.maxQuestions > 0) {
+                minOf(subject.maxQuestions, subject.questionCount)
+            } else {
+                subject.questionCount
+            }
+            val questionCountText = if (subject.questionCount > actualExamQuestions) {
+                "$actualExamQuestions Soal (dari ${subject.questionCount})"
+            } else {
+                "$actualExamQuestions Soal"
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.padding(start = 68.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.align(Alignment.CenterVertically)
+                ) {
                     Icon(
                         imageVector = Icons.Default.Quiz,
                         contentDescription = null,
@@ -820,7 +835,7 @@ fun SubjectCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "${subject.questionCount} Soal",
+                        text = questionCountText,
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Medium,
@@ -829,7 +844,10 @@ fun SubjectCard(
                     )
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.align(Alignment.CenterVertically)
+                ) {
                     Icon(
                         imageVector = Icons.Default.Timer,
                         contentDescription = null,
