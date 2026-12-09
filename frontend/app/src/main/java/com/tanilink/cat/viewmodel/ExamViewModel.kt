@@ -117,6 +117,9 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
     private val _isSubjectsLoading = MutableStateFlow(true)
     val isSubjectsLoading: StateFlow<Boolean> = _isSubjectsLoading.asStateFlow()
 
+    private val _isHistoryLoading = MutableStateFlow(false)
+    val isHistoryLoading: StateFlow<Boolean> = _isHistoryLoading.asStateFlow()
+
     private var timerJob: Job? = null
     private var lastAnswerTimeMs = 0L
 
@@ -162,35 +165,40 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
             }
             _isSubjectsLoading.value = false
         }
+        loadHistoryFromDatabase()
     }
 
     fun loadHistoryFromDatabase() {
         viewModelScope.launch(Dispatchers.IO) {
-            val username = prefs.getString("username", "") ?: ""
-            val savedHistory = dbHelper.getExamResultsForStudent(_studentName.value)
-            _examHistory.value = savedHistory
+            _isHistoryLoading.value = true
+            try {
+                val username = prefs.getString("username", "") ?: ""
+                val savedHistory = dbHelper.getExamResultsForStudent(_studentName.value)
+                _examHistory.value = savedHistory
 
-            // Sync with backend: remove local records that admin deleted from backend
-            if (username.isNotBlank() && !_isAdmin.value) {
-                val backendEntries = CatApiClient.getExamHistoryFromBackend(username, _jwtToken.value, _studentName.value)
-                if (backendEntries != null && backendEntries.isNotEmpty()) {
-                    // Find local records NOT in backend (admin deleted them)
-                    val deletedLocally = savedHistory.filter { local ->
-                        val localSubjectId = local.subjectId
-                        val localGrade = local.grade
-                        backendEntries.none { (backendSubjectId, backendGrade) ->
-                            backendSubjectId == localSubjectId && backendGrade == localGrade
+                // Sync with backend: remove local records that admin deleted from backend
+                // backendEntries is null when offline/unreachable (keep local), emptyList() when all deleted (clear local)
+                if (username.isNotBlank() && !_isAdmin.value) {
+                    val backendEntries = CatApiClient.getExamHistoryFromBackend(username, _jwtToken.value, _studentName.value)
+                    if (backendEntries != null) {
+                        val deletedLocally = savedHistory.filter { local ->
+                            val localSubjectId = local.subjectId
+                            val localGrade = local.grade
+                            backendEntries.none { (backendSubjectId, backendGrade) ->
+                                backendSubjectId == localSubjectId && backendGrade == localGrade
+                            }
                         }
-                    }
-                    if (deletedLocally.isNotEmpty()) {
-                        deletedLocally.forEach { deleted ->
-                            dbHelper.deleteExamResultBySubjectAndGrade(deleted.subjectId, deleted.grade)
+                        if (deletedLocally.isNotEmpty()) {
+                            deletedLocally.forEach { deleted ->
+                                dbHelper.deleteExamResultBySubjectAndGrade(deleted.subjectId, deleted.grade)
+                            }
+                            val updatedHistory = dbHelper.getExamResultsForStudent(_studentName.value)
+                            _examHistory.value = updatedHistory
                         }
-                        // Reload history after sync
-                        val updatedHistory = dbHelper.getExamResultsForStudent(_studentName.value)
-                        _examHistory.value = updatedHistory
                     }
                 }
+            } finally {
+                _isHistoryLoading.value = false
             }
         }
     }

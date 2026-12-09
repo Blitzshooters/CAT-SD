@@ -108,6 +108,7 @@ fun CatAppNavigation(viewModel: ExamViewModel) {
     val isAdmin by viewModel.isAdmin.collectAsState()
     val backendSubjects by viewModel.backendSubjects.collectAsState()
     val isSubjectsLoading by viewModel.isSubjectsLoading.collectAsState()
+    val isHistoryLoading by viewModel.isHistoryLoading.collectAsState()
     val isExamLocked by viewModel.isExamLocked.collectAsState()
     val lockReason by viewModel.lockReason.collectAsState()
     val remedyError by viewModel.remedyError.collectAsState()
@@ -208,6 +209,10 @@ fun CatAppNavigation(viewModel: ExamViewModel) {
                             HistoryScreen(
                                 examHistory = examHistory,
                                 isAdmin = isAdmin,
+                                isRefreshing = isHistoryLoading,
+                                onRefresh = {
+                                    viewModel.loadHistoryFromDatabase()
+                                },
                                 onOpenReview = { result ->
                                     viewModel.openReview(result)
                                 },
@@ -230,6 +235,10 @@ fun CatAppNavigation(viewModel: ExamViewModel) {
                                 themeOption = themeOption,
                                 examHistory = examHistory,
                                 isAdmin = isAdmin,
+                                isRefreshing = isHistoryLoading || isSubjectsLoading,
+                                onRefresh = {
+                                    viewModel.fetchSubjectsFromBackend(selectedGrade)
+                                },
                                 onUpdateProfile = { name, grade, avatar ->
                                     viewModel.updateStudentProfile(name, grade, avatar)
                                 },
